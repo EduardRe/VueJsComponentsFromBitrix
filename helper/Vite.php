@@ -1,0 +1,108 @@
+<?php
+
+
+require_once __DIR__ . '/Env.php';
+
+use Vite\Env;
+
+class Vite {
+    const MANIFEST_FILE_NAME = 'manifest.json';
+
+    const HOT_FILE = 'hot';
+
+    private static function isRunningHot(): bool
+    {
+        $public_dir = getenv('PUBLIC_DIRECTORY');
+        return file_exists(__DIR__. "/../{$public_dir}/" . self::HOT_FILE);
+    }
+
+    public static function asset(array $assets): void
+    {
+        if (!Env::load()){
+            self::showError('File .env not found');
+            return;
+        }
+
+        self::includeAssets($assets);
+    }
+
+    private static function includeAssets(array $assets): void
+    {
+        if (self::isRunningHot()){
+            $url = getenv('APP_URL');
+            $port = getenv('PORT');
+            self::getTagScript("{$url}:{$port}/@vite/client");
+
+            foreach ($assets as $asset){
+                self::getTagScript("{$url}:{$port}/{$asset}");
+            }
+            return;
+        }
+
+        if (!self::isManifestExist()){
+            self::showError('Manifest file not found! Please run<br>"npm install"<br>"npm run build"');
+            return;
+        }
+
+        self::includeAssetsManifest($assets);
+    }
+
+    private static function includeAssetsManifest(array $assets): void{
+        $manifest = json_decode(file_get_contents(self::getManifestFilePath()), true);
+        foreach ($assets as $asset){
+            $chunk = self::getManifestChunk($manifest, $asset);
+            self::getTagScript(self::getAssetsPath($chunk['file']));
+
+            foreach ($chunk['css'] ?? [] as $css){
+                self::getTagCss(self::getAssetsPath($css));
+            }
+        }
+    }
+
+    private static function getAssetsPath(string $asset): string {
+        $build_dir = getenv('BUILD_DIRECTORY');
+        $public_dir = getenv('PUBLIC_DIRECTORY');
+        return str_replace($_SERVER['DOCUMENT_ROOT'], '', realpath(__DIR__.'/..'))."/{$public_dir}/{$build_dir}/{$asset}";
+    }
+
+    private static function getManifestChunk(array $manifest, string $asset): array{
+        if (!array_key_exists($asset, $manifest)) {
+            self::showError("Unable to locate file in Vite manifest: {$asset}.");
+            return [];
+        }
+
+        return $manifest[$asset];
+    }
+
+    private static function getTagScript(string $path): void
+    {
+        echo <<<SCRIPT
+            <script type="module" src="{$path}"></script>
+            SCRIPT;
+    }
+
+    private static function getTagCss(string $path): void
+    {
+        echo <<<CSS
+            <link rel="stylesheet" href="{$path}" />
+            CSS;
+    }
+
+    private static function getManifestFilePath(): string {
+        $build_dir = getenv('BUILD_DIRECTORY');
+        $public_dir = getenv('PUBLIC_DIRECTORY');
+        return __DIR__. "/../{$public_dir}/{$build_dir}/" . self::MANIFEST_FILE_NAME;
+    }
+
+    private static function isManifestExist(): bool{
+        return file_exists(self::getManifestFilePath());
+    }
+
+    public static function showError(string $error): void {
+        echo <<<HTML
+            <h1>{$error}</h1>
+            HTML;
+
+    }
+
+}

@@ -1,0 +1,6 @@
+RewriteEngine On
+
+RewriteRule ^\.env - [R=404,NC,L]
+RewriteRule \.(md|pem|log)$ - [R=404,L]
+
+
