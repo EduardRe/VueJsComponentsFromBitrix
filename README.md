@@ -35,8 +35,15 @@ require_once $_SERVER['DOCUMENT_ROOT'].'/local/vuejs_components/helper/Vite.php'
     <?php // Тут может быть лобой селектор - не обязательно id, но для теста сойдет ?>
     <div id="app"></div>
     <?php
-        // Подключение скрипта
-        Vite::asset(['resources/js/app.ts']); 
+    // Пример с пропсами
+    Vite::setProps([
+            'test' => 'Тестовый параметр'
+    ]);
+
+    // И также пропсы можно прокинуть непосредственно во время подключения JS файла
+    Vite::asset(['resources/js/app.ts'], [
+            'test2' => 'Тестовый параметр 2'
+    ]);
     ?>
 
 <?php

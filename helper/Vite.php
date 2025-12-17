@@ -10,24 +10,35 @@ class Vite {
 
     const HOT_FILE = 'hot';
 
+    const PROPS_KEY = 'vite_vue_js_props';
+
+    private static array $props = [];
+
     private static function isRunningHot(): bool
     {
         $public_dir = getenv('PUBLIC_DIRECTORY');
         return file_exists(__DIR__. "/../{$public_dir}/" . self::HOT_FILE);
     }
 
-    public static function asset(array $assets): void
+    public static function asset(array $assets, array $props = []): void
     {
         if (!Env::load()){
             self::showError('File .env not found');
             return;
         }
 
+        self::setProps($props);
         self::includeAssets($assets);
+    }
+
+    public static function setProps(array $props): void {
+        self::$props = array_merge(self::$props, $props);
     }
 
     private static function includeAssets(array $assets): void
     {
+        self::addPageProps();
+
         if (self::isRunningHot()){
             $url = getenv('APP_URL');
             $port = getenv('PORT');
@@ -45,6 +56,17 @@ class Vite {
         }
 
         self::includeAssetsManifest($assets);
+    }
+
+    private static function addPageProps(): void{
+        $props = json_encode(self::$props, JSON_UNESCAPED_UNICODE);
+        $key = self::PROPS_KEY;
+        echo <<<PROPS
+            <script class="{$key}">
+                window.{$key} = {$props};
+            </script>
+            PROPS;
+
     }
 
     private static function includeAssetsManifest(array $assets): void{

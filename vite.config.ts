@@ -19,7 +19,6 @@ export default defineConfig(({mode}) :any  => {
                 refresh: true,
                 publicDirectory: env.PUBLIC_DIRECTORY,
                 buildDirectory: env.BUILD_DIRECTORY,
-                // port: Number(env.PORT),
             }),
             basicSsl({
                 name: env.HOST,
